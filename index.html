@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Duelist 1v1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: an arcade shooter's own screens
+   IDEA a 1v1 ranked-duel client: dark glass panels over a bright low-poly arena
+   PICTURE the live 3D arena itself, always behind every screen
+   COLOUR near-black glass, ink white, duel yellow #ffd21f, win green #2bea86, loss red #ff4d5e, reward orange edge #e8742c
+   TYPE Russo One display + Inter text
+   LAYOUT laptop: menu column left, panel right over the arena; phone/tablet portrait: stacked, game forces landscape hint */
+:root{color-scheme:dark;--bg:#0b0d10;--glass:rgba(12,14,18,.86);--glass2:rgba(22,25,31,.92);--line:rgba(255,255,255,.1);--ink:#f2f4f7;--mute:#9aa3ad;--yel:#ffd21f;--grn:#2bea86;--red:#ff4d5e;--org:#e8742c;--cyan:#53e3ff}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#0b0d10}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+.disp{font-family:'Russo One',Inter,sans-serif;letter-spacing:.01em}
+button{font:inherit;color:inherit;cursor:pointer}
+.hidden{display:none!important}
+.avatar{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--av) 70%,#fff),var(--av));color:#fff;font:15px 'Russo One',sans-serif;border:2px solid rgba(255,255,255,.35);flex:none}
+.avatar.big{width:56px;height:56px;font-size:24px}
+.lvl{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;border:2px solid var(--grn);color:var(--grn);font:12px 'Russo One',sans-serif;background:rgba(43,234,134,.08);flex:none}
+
+/* ---------- MENU ---------- */
+#menu{position:fixed;inset:0;display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);gap:24px;padding:max(24px,env(safe-area-inset-top)) max(4vw,16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(4vw,16px,env(safe-area-inset-left));background:linear-gradient(90deg,rgba(6,8,10,.88) 0%,rgba(6,8,10,.55) 45%,rgba(6,8,10,.25) 100%);overflow:auto}
+.logo{font:clamp(40px,5vw,60px)/1 'Russo One',sans-serif;letter-spacing:-.01em;margin:4px 0 2px}
+.logo b{color:var(--yel);font-weight:400}
+.tag{color:var(--mute);margin:0 0 18px}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:16px;backdrop-filter:blur(6px)}
+.prof{display:flex;gap:14px;align-items:center}
+.prof .meta{flex:1}
+.prof .nm{font:20px 'Russo One',sans-serif;display:flex;align-items:center;gap:8px}
+.prof .nm button{background:none;border:0;color:var(--mute);font-size:13px;padding:2px 6px;border-radius:6px}
+.prof .nm button:hover{color:var(--ink);background:var(--line)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.stat{background:rgba(255,255,255,.04);border-radius:10px;padding:8px 10px}
+.stat b{display:block;font:18px 'Russo One',sans-serif;white-space:nowrap}
+.stat span{color:var(--mute);font-size:12px}
+.gold{color:var(--yel)}
+.xpbar{height:6px;border-radius:3px;background:rgba(255,255,255,.08);margin-top:6px;overflow:hidden}
+.xpbar i{display:block;height:100%;background:var(--grn);border-radius:3px}
+.streak{display:flex;gap:3px;margin-top:4px;font:12px 'Russo One',sans-serif}
+.streak .w{color:var(--grn)}.streak .l{color:var(--red)}
+.mbtns{display:grid;gap:10px;margin-top:16px}
+.mbtn{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:16px 18px;border-radius:12px;border:1px solid var(--line);background:var(--glass2);font:18px 'Russo One',sans-serif;text-align:left;transition:transform .12s,border-color .12s,background .12s}
+.mbtn small{display:block;font:12px Inter,sans-serif;color:var(--mute);margin-top:2px}
+.mbtn:hover,.mbtn.on{border-color:var(--yel);transform:translateX(3px)}
+.mbtn.primary{background:var(--yel);color:#111;border-color:var(--yel)}
+.mbtn.primary small{color:#3a3000}
+.mbtn .arr{font-size:22px;opacity:.6}
+.panel{align-self:start;max-width:760px;width:100%}
+.panel h2{font:26px 'Russo One',sans-serif;margin:0 0 4px}
+.panel .sub{color:var(--mute);margin:0 0 16px}
+.diffs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.diff{padding:14px 12px;border-radius:12px;border:2px solid var(--line);background:rgba(255,255,255,.03);text-align:left}
+.diff b{display:block;font:17px 'Russo One',sans-serif}
+.diff span{color:var(--mute);font-size:12px}
+.diff i{display:flex;gap:3px;margin-top:8px}
+.diff i em{height:5px;flex:1;border-radius:3px;background:rgba(255,255,255,.1)}
+.diff i em.f{background:var(--yel)}
+.diff.on{border-color:var(--yel);background:rgba(255,210,31,.08)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{background:none;border:0;padding:9px 14px;color:var(--mute);font-weight:600}
+.seg button.on{background:var(--yel);color:#111}
+.go{padding:15px 28px;border-radius:12px;border:0;background:var(--yel);color:#111;font:19px 'Russo One',sans-serif;min-height:52px}
+.go:hover{filter:brightness(1.08)}
+.go.ghost{background:rgba(255,255,255,.07);color:var(--ink);border:1px solid var(--line)}
+.inp{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;padding:12px 14px;color:var(--ink);font:16px Inter,sans-serif;outline:none}
+.inp:focus{border-color:var(--yel)}
+.code{font:22px 'Russo One',sans-serif;letter-spacing:.18em;text-transform:uppercase;width:9em}
+.status{margin-top:14px;padding:12px 14px;border-radius:10px;background:rgba(255,255,255,.05);color:var(--mute);min-height:46px;display:flex;align-items:center;gap:10px}
+.status.err{color:#ffb3ba;background:rgba(255,77,94,.1)}
+.spin{width:18px;height:18px;border-radius:50%;border:3px solid rgba(255,255,255,.15);border-top-color:var(--yel);animation:sp 0.8s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.bigcode{font:40px 'Russo One',sans-serif;letter-spacing:.2em;color:var(--yel)}
+details{margin-top:14px;color:var(--mute)}
+details summary{cursor:pointer}
+.skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.skin{border:2px solid var(--line);border-radius:12px;padding:10px;background:rgba(255,255,255,.03);text-align:left}
+.skin canvas{width:100%;height:60px;border-radius:8px;display:block}
+.skin b{display:block;margin-top:8px;font:15px 'Russo One',sans-serif}
+.skin span{font-size:12px;color:var(--mute)}
+.skin.eq{border-color:var(--grn)}
+.skin.locked{opacity:.85}
+
+/* ---------- SETTINGS ---------- */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button{padding:9px 14px;border-radius:9px;border:1px solid var(--line);background:none;color:var(--mute);font-weight:600}
+.tabs button.on{background:var(--ink);color:#111;border-color:var(--ink)}
+.set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:10px 18px;align-items:center}
+.set label{color:#cfd5dc}
+.set .ctl{display:flex;align-items:center;gap:10px}
+.set .ctl output{min-width:3.2em;text-align:right;font:14px 'Russo One',sans-serif;color:var(--yel)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:none}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:rgba(255,255,255,.14)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:rgba(255,255,255,.14)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--yel);margin-top:-7px;border:0}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--yel);border:0}
+input[type=color]{width:44px;height:34px;border:1px solid var(--line);border-radius:8px;background:none;padding:2px}
+.tog{width:46px;height:26px;border-radius:13px;background:rgba(255,255,255,.15);border:0;position:relative;flex:none}
+.tog::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+.tog.on{background:var(--grn)}.tog.on::after{left:23px}
+.binds{display:grid;grid-template-columns:minmax(0,1fr) 110px 110px;gap:6px 10px;align-items:center;max-height:52vh;overflow:auto;padding-right:6px}
+.binds .h{color:var(--mute);font-size:12px}
+.kb{padding:8px 6px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.05);font:13px 'Russo One',sans-serif;min-height:36px}
+.kb.wait{border-color:var(--yel);color:var(--yel);animation:pl 1s infinite}
+@keyframes pl{50%{opacity:.5}}
+.chprev{height:150px;border-radius:12px;background:linear-gradient(#7fb8d8,#cfe6ee 55%,#8e9b92 55%);position:relative;overflow:hidden;margin-bottom:14px;border:1px solid var(--line)}
+.chprev::after{content:'';position:absolute;left:58%;top:30%;width:60px;height:80px;background:#e9a33b;box-shadow:-140px 20px 0 #8b6a45}
+.chprev canvas{position:absolute;inset:0;width:100%;height:100%;z-index:2}
+.styles{display:flex;gap:6px;flex-wrap:wrap}
+.styles button{padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--mute)}
+.styles button.on{border-color:var(--yel);color:var(--yel)}
+.presets{display:flex;gap:6px;flex-wrap:wrap}
+.presets button{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.3)}
+
+/* ---------- HUD ---------- */
+#hud{position:fixed;inset:0;pointer-events:none}
+.topbar{position:absolute;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:10px;background:rgba(20,16,10,.82);border:2px solid #4a3a18;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+.topbar .score{font:24px 'Russo One',sans-serif;min-width:70px;text-align:center;color:#fff}
+.topbar .avatar{width:30px;height:30px;border-radius:7px;font-size:14px}
+.topbar .opp .avatar{border-color:var(--red)}
+.timer{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 52px);left:50%;transform:translateX(-50%);font:14px 'Russo One',sans-serif;color:rgba(255,255,255,.85);text-shadow:0 1px 2px #000}
+.tr{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));text-align:right;font:12px 'Russo One',sans-serif;color:rgba(255,255,255,.75);text-shadow:0 1px 2px #000}
+.feed{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 22px);right:max(12px,env(safe-area-inset-right));display:grid;gap:4px;justify-items:end}
+.feed div{background:rgba(0,0,0,.6);padding:4px 10px;border-radius:4px;font:12px Inter,sans-serif;display:flex;gap:8px;align-items:center;border-right:3px solid var(--grn)}
+.feed div.bad{border-right-color:var(--red)}
+.feed b{font-weight:800}
+.feed svg{width:38px;height:12px;color:var(--cyan)}
+.vitals{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px}
+.hp{font:30px 'Russo One',sans-serif;color:var(--grn);text-shadow:0 2px 0 rgba(0,0,0,.5);position:relative;min-width:62px;text-align:right}
+.hp i{position:absolute;left:0;right:0;bottom:-6px;height:4px;background:rgba(0,0,0,.35);border-radius:2px;overflow:hidden}
+.hp i em{display:block;height:100%;background:var(--grn)}
+.hp.low{color:var(--red)}.hp.low i em{background:var(--red)}
+.ammo{font:26px 'Russo One',sans-serif;color:#e8ecef;text-shadow:0 2px 0 rgba(0,0,0,.5);min-width:72px}
+.ammo small{font-size:14px;color:rgba(255,255,255,.55)}
+.slots{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:grid;gap:6px;justify-items:end}
+.slots div{display:flex;align-items:center;gap:6px;opacity:.45;color:var(--cyan);font:11px 'Russo One',sans-serif}
+.slots div.on{opacity:1}
+.slots svg{height:26px;width:110px}
+.hints{position:absolute;bottom:max(2px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font:10px Inter,sans-serif;color:rgba(255,255,255,.55);white-space:nowrap;text-shadow:0 1px 1px #000}
+#xh{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scaleX(var(--sx,1))}
+.hitm{position:absolute;left:50%;top:50%;width:34px;height:34px;transform:translate(-50%,-50%) rotate(45deg);opacity:0}
+.hitm::before,.hitm::after{content:'';position:absolute;background:#fff;left:50%;top:0;width:2px;height:100%;margin-left:-1px;clip-path:polygon(0 0,100% 0,100% 35%,0 35%,0 65%,100% 65%,100% 100%,0 100%)}
+.hitm::after{transform:rotate(90deg)}
+.hitm.hs::before,.hitm.hs::after{background:var(--red)}
+.hitm.show{animation:hm .28s ease-out}
+@keyframes hm{0%{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(1.3)}100%{opacity:0;transform:translate(-50%,-50%) rotate(45deg) scale(1)}}
+.dmgnum{position:absolute;font:16px 'Russo One',sans-serif;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none;animation:dn .7s ease-out forwards}
+.dmgnum.hs{color:#ffd21f;font-size:20px}
+@keyframes dn{0%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-40px)}}
+.vign{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 50%,rgba(255,0,20,.55) 100%);opacity:0;transition:opacity .35s}
+.dirind{position:absolute;left:50%;top:50%;width:0;height:0}
+.dirind i{position:absolute;left:-40px;top:-170px;width:80px;height:26px;background:radial-gradient(ellipse at 50% 100%,rgba(255,40,60,.9),transparent 70%);opacity:0;transition:opacity .6s;transform-origin:40px 170px}
+.banner{position:absolute;left:0;right:0;top:30%;text-align:center;font:clamp(40px,8vw,84px)/1 'Russo One',sans-serif;color:var(--grn);-webkit-text-stroke:2px #062314;text-shadow:0 4px 0 rgba(0,0,0,.35);opacity:0;transform:scale(.8);transition:opacity .2s,transform .25s cubic-bezier(.3,1.6,.5,1)}
+.banner.show{opacity:1;transform:scale(1)}
+.banner.red{color:var(--red);-webkit-text-stroke-color:#2a0508}
+.banner.yel{color:var(--yel);-webkit-text-stroke-color:#2a2000}
+.banner small{display:block;font:16px Inter,sans-serif;font-weight:800;color:#fff;-webkit-text-stroke:0;margin-top:10px;text-shadow:0 1px 3px #000}
+.count{position:absolute;left:0;right:0;top:36%;text-align:center;font:clamp(60px,12vw,120px)/1 'Russo One',sans-serif;color:var(--yel);-webkit-text-stroke:3px #2a2000}
+.count.pop{animation:cp .9s ease-out}
+@keyframes cp{0%{transform:scale(1.6);opacity:0}25%{transform:scale(1);opacity:1}100%{opacity:.9}}
+.scope{position:absolute;inset:0;display:none}
+.scope.on{display:block;background:radial-gradient(ellipse calc(min(46vw,46vh) * var(--sx,1)) calc(min(46vw,46vh)) at center,transparent 0,transparent 99.6%,#000 100%)}
+.scope::before,.scope::after{content:'';position:absolute;background:#000}
+.scope::before{left:0;right:0;top:50%;height:1.5px;margin-top:-.75px}
+.scope::after{top:0;bottom:0;left:50%;width:1.5px;margin-left:-.75px}
+.bars{position:absolute;inset:0;pointer-events:none}
+
+/* roulette */
+.roul{position:absolute;inset:0;display:grid;place-content:center;background:rgba(5,6,8,.55)}
+.roul h3{font:clamp(22px,4vw,36px) 'Russo One',sans-serif;color:var(--yel);text-align:center;margin:0 0 14px;letter-spacing:.02em}
+.rcards{display:grid;grid-template-columns:repeat(3,minmax(0,220px));gap:14px;padding:0 16px}
+.rcard{background:rgba(40,28,12,.9);border:2px solid rgba(255,210,31,.12);border-radius:10px;padding:14px 10px 10px;text-align:center;transition:all .08s}
+.rcard svg{width:100%;height:60px}
+.rcard b{display:block;font:18px 'Russo One',sans-serif;margin-top:6px}
+.rcard.on{border-color:var(--yel);box-shadow:0 0 24px rgba(255,210,31,.55),inset 0 0 0 2px rgba(255,210,31,.5);background:rgba(70,48,10,.95)}
+.rcard.win{animation:wn .6s ease-out}
+@keyframes wn{30%{transform:scale(1.08)}}
+.roul p{text-align:center;color:#d8dce0;font:13px 'Russo One',sans-serif;margin:14px 0 0;letter-spacing:.04em}
+
+/* scoreboard */
+.board{position:absolute;left:50%;top:18%;transform:translateX(-50%);width:min(620px,92vw);background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:14px}
+.board table{width:100%;border-collapse:collapse;font-size:14px}
+.board th{color:var(--mute);font-weight:600;text-align:right;padding:6px 8px;font-size:12px}
+.board td{padding:8px;text-align:right;font-family:'Russo One',sans-serif;border-top:1px solid var(--line)}
+.board th:first-child,.board td:first-child{text-align:left}
+.board td:first-child{display:flex;align-items:center;gap:8px;font-family:Inter,sans-serif;font-weight:800}
+
+/* overlays */
+.ovl{position:fixed;inset:0;display:grid;place-items:center;background:rgba(3,4,6,.72);padding:16px;z-index:20;overflow:auto}
+.res{width:min(560px,100%);background:#101216;border:2px solid var(--org);border-radius:14px;padding:22px 22px 18px;text-align:center;box-shadow:0 0 40px rgba(232,116,44,.25)}
+.res .k{color:var(--org);font:12px 'Russo One',sans-serif;letter-spacing:.08em}
+.res h4{margin:4px 0 2px;font:20px 'Russo One',sans-serif}
+.res .line{color:var(--mute);font-size:13px}
+.res .big{font:44px 'Russo One',sans-serif;margin:10px 0 4px}
+.res .big em{font-style:normal;font-size:20px;margin-left:8px}
+.res .big em.up{color:var(--grn)}.res .big em.dn{color:var(--red)}
+.res .bar{height:6px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden;margin:10px 0}
+.res .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--org),var(--yel));transition:width 1.2s ease-out}
+.res .lv{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--grn);font:13px 'Russo One',sans-serif}
+.res .drop{margin:14px 0;padding:12px;border-radius:10px;background:rgba(255,255,255,.04)}
+.res .drop b{display:block;font:16px 'Russo One',sans-serif}
+.res .drop span{font-size:12px;color:var(--mute)}
+.res .gbig{font:56px 'Russo One',sans-serif;color:var(--yel);margin:8px 0}
+.res .acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.res .acts button{min-width:150px;padding:12px 18px;border-radius:9px;border:1px solid rgba(255,255,255,.35);background:none;font:14px 'Russo One',sans-serif;letter-spacing:.05em}
+.res .acts button.pri{background:var(--yel);color:#111;border-color:var(--yel)}
+.pause{width:min(380px,100%);display:grid;gap:10px}
+.pause h2{text-align:center;font:30px 'Russo One',sans-serif;margin:0 0 6px}
+.clickplay{position:fixed;inset:0;display:grid;place-items:center;z-index:15;background:rgba(0,0,0,.35);font:22px 'Russo One',sans-serif;cursor:pointer}
+.clickplay span{padding:16px 26px;border-radius:12px;background:var(--glass);border:1px solid var(--yel)}
+
+/* touch */
+#touch{position:fixed;inset:0;z-index:5}
+.joy{position:absolute;width:120px;height:120px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);opacity:0;pointer-events:none;left:8%;top:60%}
+.joy.on{opacity:1}
+.joy-knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.55)}
+.tbtn{position:absolute;border-radius:50%;background:rgba(15,18,22,.55);border:2px solid rgba(255,255,255,.55);display:grid;place-items:center;color:#fff;align-content:center}
+.tbtn svg{width:calc(var(--sz,64px)*.4);height:calc(var(--sz,64px)*.4)}
+.tbtn span{font:calc(var(--sz,64px)*.15) 'Russo One',sans-serif;margin-top:2px;opacity:.9}
+body.touch .hints{display:none}
+.tbtn.on{background:rgba(255,210,31,.55);border-color:var(--yel)}
+.tbtn-fire,.tbtn-fire2{border-color:rgba(255,90,90,.85)}
+.tbtn.sel{border-color:var(--yel);box-shadow:0 0 0 4px rgba(255,210,31,.35)}
+.tpause{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));z-index:6;width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--glass);font:18px 'Russo One',sans-serif}
+.tboard{left:max(62px,calc(env(safe-area-inset-left) + 62px))}
+.editbar{position:fixed;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;background:var(--glass);padding:10px;border-radius:12px;border:1px solid var(--line);width:min(640px,94vw)}
+.editbar input[type=range]{width:160px}
+.rotate{position:fixed;inset:0;z-index:50;background:#0b0d10;display:none;place-items:center;text-align:center;padding:24px;font:20px 'Russo One',sans-serif}
+@media (orientation:portrait) and (max-width:900px){body.ingame .rotate{display:grid}}
+
+@media (max-width:860px){
+  #menu{grid-template-columns:minmax(0,1fr);background:rgba(6,8,10,.82)}
+  .diffs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .set{grid-template-columns:minmax(0,1fr)}
+  .hints{display:none}
+  .binds{grid-template-columns:minmax(0,1fr) 90px 90px}
+}
+@media (max-height:520px){
+  .slots svg{height:18px;width:80px}
+  .hp{font-size:24px}.ammo{font-size:21px}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<!-- MENU -->
+<div id="menu">
+  <div>
+    <div class="logo">DUEL<b>IST</b></div>
+    <p class="tag">1v1 aim duels · first to 5 rounds · one random weapon per match</p>
+    <div class="card">
+      <div class="prof">
+        <span id="pAvatar"></span>
+        <div class="meta">
+          <div class="nm"><span id="pName">Player</span><button id="editName" title="Edit name">Edit</button></div>
+          <div class="lv"><span style="color:var(--mute);font-size:12px" id="pLevel">Level 1</span></div>
+          <div class="xpbar"><i id="pXp" style="width:0"></i></div>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="pRating">1000</b><span>Rating</span></div>
+        <div class="stat"><b id="pWin">0%</b><span>Win rate</span></div>
+        <div class="stat"><b class="gold" id="pGold">0 G</b><span>Gold</span></div>
+      </div>
+      <div class="streak" id="pStreak"></div>
+    </div>
+    <div class="mbtns">
+      <button class="mbtn primary" data-panel="bots">Play vs bots<small>Offline · pick difficulty</small><span class="arr">›</span></button>
+      <button class="mbtn" data-panel="online">Play online<small>Ranked quick match or private room</small><span class="arr">›</span></button>
+      <button class="mbtn" data-panel="locker">Locker<small>Weapon skins</small><span class="arr">›</span></button>
+      <button class="mbtn" data-panel="settings">Settings<small>Controls, crosshair, touch, video</small><span class="arr">›</span></button>
+    </div>
+  </div>
+
+  <div class="panel card" id="panel"></div>
+</div>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div class="scope" id="scope"></div>
+  <div class="vign" id="vign"></div>
+  <div class="dirind" id="dirind"><i></i></div>
+  <canvas id="xh" width="120" height="120"></canvas>
+  <div class="hitm" id="hitm"></div>
+  <div class="topbar">
+    <span class="lvl" id="hLvlMe">1</span><span id="hAvMe"></span>
+    <span class="score" id="hScore">0 : 0</span>
+    <span class="opp" id="hAvOpp"></span><span class="lvl" id="hLvlOpp">?</span>
+  </div>
+  <div class="timer" id="hTimer"></div>
+  <div class="tr"><span id="hFps"></span> <span id="hPing"></span></div>
+  <div class="feed" id="feed"></div>
+  <div class="count" id="count"></div>
+  <div class="banner" id="banner"></div>
+  <div class="vitals">
+    <div class="hp" id="hHp">100<i><em id="hHpBar" style="width:100%"></em></i></div>
+    <span id="hAvMe2"></span>
+    <div class="ammo" id="hAmmo">20</div>
+  </div>
+  <div class="slots" id="slots"></div>
+  <div class="hints" id="hints"></div>
+  <div class="roul hidden" id="roul">
+    <h3>RANDOM MATCH WEAPON</h3>
+    <div class="rcards" id="rcards"></div>
+    <p>SAME FOR YOU AND YOUR OPPONENT</p>
+  </div>
+  <div class="board hidden" id="board"></div>
+</div>
+<div id="touch" class="hidden"></div>
+<button class="tpause hidden" id="tpause" aria-label="Pause">II</button>
+<button class="tpause tboard hidden" id="tboard" aria-label="Scoreboard">≡</button>
+<div class="clickplay hidden" id="clickplay"><span>Click to play</span></div>
+<div class="ovl hidden" id="ovl"></div>
+<div class="rotate">Rotate your device to landscape</div>
+
+<script src="js/vendor/three.min.js"></script>
+<script src="js/vendor/RoundedBoxGeometry.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/core.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/map.js"></script>
+<script src="js/models.js"></script>
+<script src="js/input.js"></script>
+<script src="js/bot.js"></script>
+<script src="js/net.js"></script>
+<script src="js/p2p.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
